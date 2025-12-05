@@ -309,49 +309,60 @@ riderRouter.post("/rider/vehicle", riderAuthMiddleWare, updateVehicle);
  *   post:
  *     tags: [Rider]
  *     summary: Upload rider selfie
- *     description: Upload selfie file. Field name must be selfie. Returns public file URL and metadata. Requires Bearer auth.
+ *     description: Upload selfie image file. Field name must be "selfie".
  *     security:
  *       - bearerAuth: []
- *     consumes:
- *       - multipart/form-data
- *     parameters:
- *       - in: formData
- *         name: selfie
- *         type: file
- *         required: true
- *         description: Image file to upload (jpg/png). Field name selfie
+ *
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - selfie
+ *             properties:
+ *               selfie:
+ *                 type: string
+ *                 format: binary
+ *                 description: Rider selfie image (jpg/png)
+ *
  *     responses:
  *       200:
  *         description: Selfie uploaded successfully
- *         schema:
- *           type: object
- *           properties:
- *             message:
- *               type: string
- *               example: "Selfie uploaded successfully"
- *             selfieUrl:
- *               type: string
- *               example: "/uploads/selfies/1700000000000-myphoto.jpg"
- *             file:
+ *         content:
+ *           application/json:
+ *             schema:
  *               type: object
  *               properties:
- *                 originalname:
+ *                 message:
  *                   type: string
- *                 filename:
+ *                   example: "Selfie uploaded successfully"
+ *                 selfieUrl:
  *                   type: string
- *                 size:
- *                   type: integer
- *                 mimetype:
- *                   type: string
+ *                   example: "/uploads/selfies/1700000000000-myphoto.jpg"
+ *                 file:
+ *                   type: object
+ *                   properties:
+ *                     originalname:
+ *                       type: string
+ *                     filename:
+ *                       type: string
+ *                     size:
+ *                       type: integer
+ *                     mimetype:
+ *                       type: string
+ *
  *       400:
- *         description: Bad request (file missing / multer validation error)
+ *         description: Bad request (file missing)
  *       401:
  *         description: Unauthorized
  *       413:
- *         description: Payload too large (file exceeded allowed size)
+ *         description: File too large
  *       500:
  *         description: Server error
  */
+
 riderRouter.post(
   "/rider/selfie",
   riderAuthMiddleWare,
@@ -367,8 +378,8 @@ riderRouter.post(
  * /api/rider/pan:
  *   post:
  *     tags: [KYC]
- *     summary: Upload PAN card image
- *     description: Upload a PAN card image for KYC. Requires JWT authentication.
+ *     summary: Upload PAN card + PAN number
+ *     description: Upload PAN card image and PAN number for rider KYC. Requires JWT authentication.
  *     security:
  *       - bearerAuth: []
  *
@@ -380,11 +391,17 @@ riderRouter.post(
  *             type: object
  *             required:
  *               - file
+ *               - panNumber
  *             properties:
  *               file:
  *                 type: string
  *                 format: binary
  *                 description: PAN card image file
+ *
+ *               panNumber:
+ *                 type: string
+ *                 example: "ABCDE1234F"
+ *                 description: Rider's PAN card number
  *
  *     responses:
  *       200:
@@ -403,9 +420,12 @@ riderRouter.post(
  *                 imageUrl:
  *                   type: string
  *                   example: "https://your-azure-url.com/pan/12345.png"
+ *                 panNumber:
+ *                   type: string
+ *                   example: "ABCDE1234F"
  *
  *       400:
- *         description: Missing file or invalid input
+ *         description: Missing file or invalid PAN number
  *
  *       401:
  *         description: Unauthorized (Missing or invalid token)
@@ -416,7 +436,6 @@ riderRouter.post(
  *       500:
  *         description: Server error while uploading PAN
  */
-
 
 riderRouter.post(
   "/rider/pan",
@@ -430,11 +449,11 @@ riderRouter.post(
  * /api/rider/dl:
  *   post:
  *     tags: [KYC]
- *     summary: Upload Driving License front & back images
- *     description: This API uploads DL front & back images and updates onboarding progress + KYC status.
+ *     summary: Upload Driving License front, back images + DL number
+ *     description: Uploads DL images and DL number. Updates rider onboarding & KYC status.
  *     
  *     security:
- *       - bearerAuth: []   # JWT auth
+ *       - bearerAuth: []
  *
  *     requestBody:
  *       required: true
@@ -445,6 +464,7 @@ riderRouter.post(
  *             required:
  *               - front
  *               - back
+ *               - dlNumber
  *             properties:
  *               front:
  *                 type: string
@@ -454,6 +474,10 @@ riderRouter.post(
  *                 type: string
  *                 format: binary
  *                 description: Driving License back image
+ *               dlNumber:
+ *                 type: string
+ *                 example: "DL-0420110149646"
+ *                 description: Driving License number
  *
  *     responses:
  *       200:
@@ -474,16 +498,19 @@ riderRouter.post(
  *                   properties:
  *                     frontImage:
  *                       type: string
- *                       example: uploads/dl/front.jpg
+ *                       example: "uploads/dl/front.jpg"
  *                     backImage:
  *                       type: string
- *                       example: uploads/dl/back.jpg
+ *                       example: "uploads/dl/back.jpg"
+ *                     dlNumber:
+ *                       type: string
+ *                       example: "DL-0420110149646"
  *                     status:
  *                       type: string
- *                       example: pending
+ *                       example: "pending"
  *
  *       400:
- *         description: Validation error - Missing images
+ *         description: Missing fields or invalid DL number
  *       404:
  *         description: Rider not found
  *       500:
